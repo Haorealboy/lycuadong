@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống Quản lý Điểm thi</title>
+    <style>
+        :root { --primary: #4a90e2; --dark: #333; --light: #f4f4f9; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light); display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 700px; }
+        h2 { color: var(--dark); text-align: center; margin-bottom: 1.5rem; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 6px; min-width: 150px; }
+        button { padding: 12px 20px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #357abd; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; color: var(--dark); }
+        .btn-delete { background: #ff4d4d; padding: 5px 10px; font-size: 12px; }
+        .btn-delete:hover { background: #cc0000; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📊 Quản Lý Điểm Thi</h2>
+    
+    <div class="input-group">
+        <input type="text" id="studentName" placeholder="Tên học sinh...">
+        <input type="number" id="score" placeholder="Điểm số (0-10)...">
+        <button id="addBtn">Thêm Điểm</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Học sinh</th>
+                <th>Điểm</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody id="dataTable">
+            </tbody>
+    </table>
+</div>
+
+<script type="module">
+    // Import các hàm cần thiết từ Firebase SDK
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc } 
+    from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    // Cấu hình Firebase của bạn
+    const firebaseConfig = {
+        apiKey: "AIzaSyBFSW9oxyhN-TZ4ScAoNUjI-lf8d1fQLoY",
+        authDomain: "lycuadong-e0d40.firebaseapp.com",
+        projectId: "lycuadong-e0d40",
+        storageBucket: "lycuadong-e0d40.firebasestorage.app",
+        messagingSenderId: "146591571099",
+        appId: "1:146591571099:web:a95a3df379278b9e4aba3e",
+        measurementId: "G-DF6D9BCJ4X"
+    };
+
+    // Khởi tạo Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const scoresCol = collection(db, "diem_thi");
+
+    const nameInput = document.getElementById('studentName');
+    const scoreInput = document.getElementById('score');
+    const addBtn = document.getElementById('addBtn');
+    const tableBody = document.getElementById('dataTable');
+
+    // 1. Chức năng Thêm điểm
+    addBtn.addEventListener('click', async () => {
+        const name = nameInput.value.trim();
+        const score = scoreInput.value.trim();
+
+        if (name && score !== "") {
+            try {
+                await addDoc(scoresCol, {
+                    name: name,
+                    score: parseFloat(score),
+                    createdAt: new Date()
+                });
+                nameInput.value = "";
+                scoreInput.value = "";
+            } catch (e) {
+                alert("Lỗi khi lưu dữ liệu: " + e.message);
+            }
+        } else {
+            alert("Vui lòng nhập đầy đủ thông tin!");
+        }
+    });
+
+    // 2. Lấy dữ liệu Realtime (Tự động cập nhật khi có thay đổi)
+    onSnapshot(scoresCol, (snapshot) => {
+        tableBody.innerHTML = ""; // Xóa bảng cũ để vẽ lại
+        snapshot.forEach((docData) => {
+            const data = docData.data();
+            const row = `
+                <tr>
+                    <td>**${data.name}**</td>
+                    <td>${data.score}</td>
+                    <td>
+                        <button class="btn-delete" onclick="deleteScore('${docData.id}')">Xóa</button>
+                    </td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    });
+
+    // 3. Chức năng Xóa (Gắn vào window để gọi từ HTML)
+    window.deleteScore = async (id) => {
+        if(confirm("Bạn có chắc chắn muốn xóa?")) {
+            await deleteDoc(doc(db, "diem_thi", id));
+        }
+    };
+</script>
+
+</body>
+</html>
